@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PLAYER
+  ADMIN
+}
+
+enum Mode {
+  DAILY
+  FREE
+}
+
+enum GameStatus {
+  IN_PROGRESS
+  WON
+  LOST
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String?
+  email        String    @unique
+  passwordHash String?
+  image        String?
+  role         Role      @default(PLAYER)
+  banned       Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+
+  accounts Account[]
+  sessions Session[]
+  scores   Score[]
+  games    Game[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Score {
+  id            String @id @default(cuid())
+  userId        String @unique
+  played        Int    @default(0)
+  wins          Int    @default(0)
+  currentStreak Int    @default(0)
+  maxStreak     Int    @default(0)
+  dist1         Int    @default(0)
+  dist2         Int    @default(0)
+  dist3         Int    @default(0)
+  dist4         Int    @default(0)
+  dist5         Int    @default(0)
+  dist6         Int    @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("scores")
+}
+
+model Game {
+  id         String      @id @default(cuid())
+  userId     String?
+  guestId    String?
+  mode       Mode
+  wordDate   DateTime?
+  word       String
+  guesses    String[]
+  status     GameStatus  @default(IN_PROGRESS)
+  triesUsed  Int         @default(0)
+  createdAt  DateTime    @default(now())
+  completedAt DateTime?
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mode, wordDate])
+  @@unique([guestId, mode, wordDate])
+  @@map("games")
+}
+
+model Word {
+  value     String   @id
+  isAnswer  Boolean  @default(false)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("words")
+}

@@ -1,0 +1,18 @@
+# Proxy reverso + HTTPS automático (Let's Encrypt)
+jogos.edersongoncalves.online {
+    encode gzip
+
+    # Node.js na porta 3000
+    reverse_proxy app:3000
+
+    # Headers de segurança
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
+    log {
+        output stdout
+    }
+}
