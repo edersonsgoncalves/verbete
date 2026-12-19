@@ -35,7 +35,7 @@ export async function sendMail(opts: {
   if (!smtpConfigured()) return false;
   try {
     await getTransporter().sendMail({
-      from: process.env.MAIL_FROM || 'Termo <no-reply@jogos.edersongoncalves.online>',
+      from: process.env.MAIL_FROM || 'Verbete <no-reply@jogos.edersongoncalves.online>',
       ...opts,
     });
     return true;
@@ -47,7 +47,7 @@ export async function sendMail(opts: {
 
 const wrapper = (title: string, bodyHtml: string, ctaLabel: string, ctaUrl: string) => `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px">
-  <h1 style="font-size:24px;letter-spacing:4px;text-align:center;margin-bottom:24px">TERMO</h1>
+  <h1 style="font-size:24px;letter-spacing:4px;text-align:center;margin-bottom:24px">VERBETE</h1>
   <p style="font-size:15px;line-height:1.5">${bodyHtml}</p>
   <p style="text-align:center;margin:28px 0">
     <a href="${ctaUrl}"
@@ -68,24 +68,24 @@ const wrapper = (title: string, bodyHtml: string, ctaLabel: string, ctaUrl: stri
 export function inviteEmail(to: string, url: string) {
   return {
     to,
-    subject: 'Você foi convidado para o Termo',
+    subject: 'Você foi convidado para o Verbete',
     html: wrapper(
       'Convite',
-      'Você foi convidado a jogar o <b>Termo</b>! Crie sua senha para ativar a conta e começar a acompanhar suas estatísticas.',
+      'Você foi convidado a jogar o <b>Verbete</b>! Crie sua senha para ativar a conta e começar a acompanhar suas estatísticas.',
       'Criar minha conta',
       url
     ),
-    text: `Você foi convidado a jogar o Termo. Crie sua senha: ${url}`,
+    text: `Você foi convidado a jogar o Verbete. Crie sua senha: ${url}`,
   };
 }
 
 export function resetEmail(to: string, url: string) {
   return {
     to,
-    subject: 'Redefinição de senha — Termo',
+    subject: 'Redefinição de senha — Verbete',
     html: wrapper(
       'Redefinição de senha',
-      'Recebemos um pedido para redefinir sua senha no <b>Termo</b>. Escolha uma nova senha clicando no botão abaixo. O link expira em 1 hora.',
+      'Recebemos um pedido para redefinir sua senha no <b>Verbete</b>. Escolha uma nova senha clicando no botão abaixo. O link expira em 1 hora.',
       'Redefinir minha senha',
       url
     ),

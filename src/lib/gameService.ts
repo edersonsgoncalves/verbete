@@ -9,7 +9,7 @@ import {
 import type { Game, GameStatus, Mode } from '@prisma/client';
 
 export const TIMEZONE = process.env.TZ || 'America/Sao_Paulo';
-const WORD_SALT = process.env.WORD_SALT || 'termo-salt-padrao';
+const WORD_SALT = process.env.WORD_SALT || 'verbete-salt-padrao';
 
 export function todayKey(now = new Date()): string {
   return dateKeyFor(now, TIMEZONE);

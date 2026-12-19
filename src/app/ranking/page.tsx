@@ -37,7 +37,7 @@ export default function RankingPage() {
   return (
     <main className="flex-1 max-w-lg mx-auto w-full px-4 py-6">
       <header className="flex items-center justify-between mb-5">
-        <h1 className="text-3xl font-extrabold tracking-widest">TERMO</h1>
+        <h1 className="text-3xl font-extrabold tracking-widest">VERBETE</h1>
         <Link href="/" className="text-sm font-semibold opacity-70 hover:opacity-100">← Jogo</Link>
       </header>
 

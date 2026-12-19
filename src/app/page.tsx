@@ -237,7 +237,7 @@ export default function Home() {
   const shareText = (() => {
     if (status === 'IN_PROGRESS') return undefined;
     const n = guesses.length;
-    const head = mode === 'DAILY' ? 'Termo' : 'Termo (livre)';
+    const head = mode === 'DAILY' ? 'Verbete' : 'Verbete (livre)';
     const grid = guesses
       .map((g, i) => {
         const st = rowStates[i] ?? evaluateGuess(g, g);
@@ -268,7 +268,7 @@ export default function Home() {
           )}
           <Link href="/auth" className="opacity-70 hover:opacity-100">Entrar</Link>
         </nav>
-        <h1 className="text-3xl font-extrabold tracking-widest">TERMO</h1>
+        <h1 className="text-3xl font-extrabold tracking-widest">VERBETE</h1>
         <div className="flex gap-3 text-sm font-semibold">
           <button
             onClick={() => setShowStats(true)}
@@ -284,11 +284,14 @@ export default function Home() {
 
       {mode === 'DAILY' && (
         <p className="text-xs opacity-60 mb-2">
-          Palavra do dia — {new Date().toLocaleDateString('pt-BR')}
+          Palavra do dia — {new Date().toLocaleDateString('pt-BR')} · 5 letras
+          (V = 5 em algarismo romano)
         </p>
       )}
       {mode === 'FREE' && (
-        <p className="text-xs opacity-60 mb-2">Modo livre — quantas quiser!</p>
+        <p className="text-xs opacity-60 mb-2">
+          Modo livre — quantas quiser! · 5 letras
+        </p>
       )}
 
       {toast && (

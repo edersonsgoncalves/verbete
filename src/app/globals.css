@@ -12,7 +12,7 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* Paleta estilo Termo */
+/* Paleta estilo Verbete */
 @theme {
   --color-tile-empty: #d3d6da;
   --color-tile-empty-dark: #818384;

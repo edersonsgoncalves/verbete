@@ -6,7 +6,7 @@ export const MAX_TRIES = 6;
 export const WORD_LENGTH = 5;
 
 /**
- * Algoritmo oficial do Wordle:
+ * Algoritmo clássico de feedback (verde/amarelo/cinza):
  * 1. Marca primeiro todas as letras corretas (posição certa).
  * 2. Depois, para as restantes, marca como "presente" (na palavra,
  *    posição errada) apenas se ainda houver ocorrências disponíveis

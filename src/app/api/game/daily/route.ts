@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
   });
 
   // Se era a primeira visita, grava o cookie de guest
-  if (!session?.user?.id && !req.cookies.get('termo_guest')?.value) {
+  if (!session?.user?.id && !req.cookies.get('verbete_guest')?.value) {
     res.cookies.set(guestCookieOptions().name, ident.guestId!, guestCookieOptions());
   }
   return res;

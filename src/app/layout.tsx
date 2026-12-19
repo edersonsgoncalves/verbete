@@ -13,8 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Termo — jogo diário de palavras",
-  description: "Adivinhe a palavra do dia em 6 tentativas. Modo livre, estatísticas e ranking.",
+  title: "Verbete — jogo diário de palavras",
+  description:
+    "V de Verbete: V é 5 em algarismo romano, então são palavras de 5 letras. Adivinhe a palavra do dia em 6 tentativas — modo livre, estatísticas e ranking.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

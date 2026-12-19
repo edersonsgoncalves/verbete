@@ -1,6 +1,6 @@
-# Termo 🟩
+# Verbete 🟩
 
-Jogo diário de palavras estilo term.ooo, para rodar na sua VPS.
+Jogo diário de palavras de 5 letras — V é 5 em algarismo romano. Para rodar na sua VPS.
 
 **Acessos:** `/` (jogo) · `/auth` (entrar/criar conta) · `/ranking` · `/admin` (apenas ADMIN)
 
@@ -11,7 +11,7 @@ Jogo diário de palavras estilo term.ooo, para rodar na sua VPS.
 - **Sem login também funciona** — visitante joga e guarda stats no navegador (localStorage).
 - **Contas** — e-mail/senha (bcrypt) + login Google (opcional, configurar no `.env`).
 - **Estatísticas** — jogos, % vitórias, sequência atual/máxima, distribuição 1–6.
-- **Compartilhar** — bloco de emojis 🟩🟨⬜ estilo Wordle, copiado para a área de transferência.
+- **Compartilhar** — bloco de emojis 🟩🟨⬜, copiado para a área de transferência.
 - **Ranking** — top 100 por vitórias, % de acerto ou sequência.
 - **Painel admin** — visível no cabeçalho quando o usuário logado é ADMIN:
   - dashboard (jogos hoje/semana, taxa de vitória, usuários, convites pendentes);
@@ -37,7 +37,7 @@ podman run -d --name termo_postgres \
 # 2. Dependências + banco
 npm install
 npx prisma migrate deploy
-node prisma/seed.mjs          # importa as palavras de ../piscina.py
+node prisma/seed.mjs          # importa as palavras de data/piscina.py
 
 # 3. Servidor
 npm run dev                   # http://localhost:3000
@@ -57,7 +57,7 @@ O `.env` está no `.gitignore` (só o `.env.example` é versionado) — pode pub
 ```bash
 cd termo
 git add -A && git commit -m "feat: admin, convites, painel"
-git remote add origin git@github.com:SEU_USER/termo.git
+git remote add origin git@github.com:SEU_USER/verbete.git
 git push -u origin main
 ```
 
@@ -70,8 +70,8 @@ ssh usuario@IP_DA_VPS
 curl -fsSL https://get.docker.com | sh
 
 # Clonar
-git clone git@github.com:SEU_USER/termo.git
-cd termo
+git clone git@github.com:SEU_USER/verbete.git
+cd verbete
 
 # Configurar
 cp .env.example .env
@@ -98,7 +98,7 @@ Acessos: `/` (jogo) · `/auth` · `/ranking` · painel aparece no cabeçalho ao 
 
 ```bash
 ssh usuario@IP_DA_VPS
-cd termo
+cd verbete
 git pull
 docker compose up -d --build
 # migrações de banco aplicam sozinhas na subida do container

@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { randomUUID } from 'node:crypto';
 
-const GUEST_COOKIE = 'termo_guest';
+const GUEST_COOKIE = 'verbete_guest';
 
 /**
  * Identificação do jogador anônimo. Cookie de 1 ano, sem dados pessoais.

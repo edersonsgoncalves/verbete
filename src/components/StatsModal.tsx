@@ -18,7 +18,7 @@ export const EMPTY_STATS: Stats = {
   dist: [0, 0, 0, 0, 0, 0],
 };
 
-const STATS_KEY = 'termo_stats';
+const STATS_KEY = 'verbete_stats';
 
 export function loadLocalStats(): Stats {
   if (typeof window === 'undefined') return EMPTY_STATS;

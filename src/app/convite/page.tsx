@@ -92,7 +92,7 @@ function InviteForm() {
 export default function InvitePage() {
   return (
     <main className="flex-1 flex flex-col items-center justify-center px-4 py-10">
-      <h1 className="text-4xl font-extrabold tracking-widest mb-6">TERMO</h1>
+      <h1 className="text-4xl font-extrabold tracking-widest mb-6">VERBETE</h1>
       <div className="w-full max-w-sm">
         <Suspense>
           <InviteForm />
