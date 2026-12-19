@@ -13,6 +13,7 @@ type GameResp = {
   gameId: string;
   mode: Mode;
   guesses: string[];
+  states?: LetterState[][]; // feedback por linha, calculado no servidor
   status: 'IN_PROGRESS' | 'WON' | 'LOST';
   triesUsed: number;
   word?: string;
@@ -24,13 +25,20 @@ const EMOJI: Record<LetterState, string> = {
   absent: '⬜',
 };
 
+const EMPTY_LINE = ['', '', '', '', ''];
+
 export default function Home() {
   const [mode, setMode] = useState<Mode>('DAILY');
   const [gameId, setGameId] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [guesses, setGuesses] = useState<string[]>([]);
+  const [rowStates, setRowStates] = useState<LetterState[][]>([]);
+  // Slots da linha atual ('' = vazio) + posição do cursor: permite clicar
+  // em qualquer ladrilho e digitar diretamente naquela posição.
+  const [slots, setSlots] = useState<string[]>(['', '', '', '', '']);
+  const [cursor, setCursor] = useState(0);
   const [status, setStatus] = useState<GameResp['status']>('IN_PROGRESS');
   const [word, setWord] = useState<string | undefined>();
-  const [current, setCurrent] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const [shakeRow, setShakeRow] = useState<number | null>(null);
   const [flipRow, setFlipRow] = useState<number | null>(null);
@@ -54,23 +62,32 @@ export default function Home() {
       .then((g: GameResp) => {
         setGameId(g.gameId);
         setGuesses(g.guesses);
+        setRowStates(g.states ?? []);
         setStatus(g.status);
         setWord(g.word);
         if (g.status !== 'IN_PROGRESS') setShowStats(true);
       })
       .catch(() => showToast('Erro ao carregar o jogo.'))
       .finally(() => setLoading(false));
+    // Descobre se é admin p/ mostrar o link do painel no cabeçalho
+    fetch('/api/auth/session')
+      .then((r) => r.json())
+      .then((s) => setIsAdmin(s?.user?.role === 'ADMIN'))
+      .catch(() => setIsAdmin(false));
     // stats já inicializa de forma lazy no useState(loadLocalStats)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const rows: RowState[] = guesses.map((g) => ({ word: g, states: evaluateGuess(g, word ?? g) }));
+  // Linhas avaliadas vêm do servidor (states), nunca recalculadas no client
+  // com a palavra — durante a partida a palavra nem chega ao navegador.
+  const rows: RowState[] = guesses.map((g, i) => ({
+    word: g,
+    states: rowStates[i] ?? null,
+  }));
   // linhas vazias restantes
   while (rows.length < MAX_TRIES) rows.push({ word: '', states: null });
 
-  const kbdStates: Record<string, LetterState> = word
-    ? keyboardStates(guesses, word)
-    : {};
+  const kbdStates: Record<string, LetterState> = keyboardStates(guesses, rowStates);
 
   const startFree = async () => {
     try {
@@ -79,9 +96,11 @@ export default function Home() {
       setMode('FREE');
       setGameId(g.gameId);
       setGuesses([]);
+      setRowStates([]);
       setStatus('IN_PROGRESS');
       setWord(undefined);
-      setCurrent('');
+      setSlots(EMPTY_LINE);
+      setCursor(0);
       setFreeStarted(true);
     } catch {
       showToast('Erro ao iniciar modo livre.');
@@ -97,9 +116,11 @@ export default function Home() {
       const g: GameResp = await r.json();
       setGameId(g.gameId);
       setGuesses(g.guesses);
+      setRowStates(g.states ?? []);
       setStatus(g.status);
       setWord(g.word);
-      setCurrent('');
+      setSlots(EMPTY_LINE);
+      setCursor(0);
     } finally {
       setLoading(false);
     }
@@ -107,7 +128,8 @@ export default function Home() {
 
   const submit = useCallback(async () => {
     if (!gameId || busy.current) return;
-    if (current.length < 5) {
+    const guess = slots.join('');
+    if (slots.some((s) => s === '')) {
       showToast('Faltam letras!');
       setShakeRow(guesses.length);
       setTimeout(() => setShakeRow(null), 500);
@@ -118,7 +140,7 @@ export default function Home() {
       const r = await fetch('/api/game/guess', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gameId, guess: current }),
+        body: JSON.stringify({ gameId, guess }),
       });
       const res = await r.json();
       if (!res.ok) {
@@ -129,13 +151,16 @@ export default function Home() {
       }
 
       const newGuesses = res.guesses as string[];
+      const newStates = res.states as LetterState[];
       setFlipRow(guesses.length);
       setTimeout(() => setFlipRow(null), 700);
 
       // revela letra por letra via flip — atualiza estado ao final da animação
       setTimeout(() => {
         setGuesses(newGuesses);
-        setCurrent('');
+        setRowStates((prev) => [...prev, newStates]);
+        setSlots(EMPTY_LINE);
+        setCursor(0);
       }, 250);
 
       if (res.status !== 'IN_PROGRESS') {
@@ -153,27 +178,55 @@ export default function Home() {
     } finally {
       busy.current = false;
     }
-  }, [gameId, current, guesses.length, showToast]);
+  }, [gameId, slots, guesses.length, showToast]);
 
+  // Digitação com cursor: a letra entra na posição clicada e o cursor avança.
   const onKey = useCallback(
     (key: string) => {
       if (status !== 'IN_PROGRESS' || loading) return;
       if (key === 'ENTER') return submit();
-      if (key === '⌫') return setCurrent((c) => c.slice(0, -1));
+      if (key === '←') return setCursor((c) => Math.max(0, c - 1));
+      if (key === '→') return setCursor((c) => Math.min(4, c + 1));
+      if (key === '⌫') {
+        // Apaga na posição do cursor; se ela estiver vazia, apaga a anterior
+        // e recua o cursor (comportamento de campo de texto).
+        if (slots[cursor] !== '') {
+          setSlots((prev) => {
+            const next = [...prev];
+            next[cursor] = '';
+            return next;
+          });
+        } else if (cursor > 0) {
+          setCursor(cursor - 1);
+          setSlots((prev) => {
+            const next = [...prev];
+            next[cursor - 1] = '';
+            return next;
+          });
+        }
+        return;
+      }
       const k = key.length === 1 ? key.toLowerCase() : key;
-      if (/^[a-zçãõáéíóúâêô]$/.test(k) && current.length < 5) {
-        setCurrent((c) => c + k);
+      if (/^[a-zçãõáéíóúâêô]$/.test(k)) {
+        setSlots((prev) => {
+          const next = [...prev];
+          next[cursor] = k;
+          return next;
+        });
+        setCursor((c) => Math.min(4, c + 1));
       }
     },
-    [status, loading, submit, current.length]
+    [status, loading, submit, slots, cursor]
   );
 
-  // Teclado físico
+  // Teclado físico (setas movem o cursor)
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Enter') onKey('ENTER');
       else if (e.key === 'Backspace') onKey('⌫');
+      else if (e.key === 'ArrowLeft') onKey('←');
+      else if (e.key === 'ArrowRight') onKey('→');
       else if (/^[a-zA-Zçãõáéíóúâêô]$/.test(e.key)) onKey(e.key);
     };
     window.addEventListener('keydown', h);
@@ -186,8 +239,8 @@ export default function Home() {
     const n = guesses.length;
     const head = mode === 'DAILY' ? 'Termo' : 'Termo (livre)';
     const grid = guesses
-      .map((g) => {
-        const st = evaluateGuess(g, word ?? g);
+      .map((g, i) => {
+        const st = rowStates[i] ?? evaluateGuess(g, g);
         return st.map((s) => EMOJI[s]).join('');
       })
       .join('\n');
@@ -208,6 +261,11 @@ export default function Home() {
       <header className="w-full flex items-center justify-between mb-3 border-b border-black/10 dark:border-white/10 pb-2">
         <nav className="flex gap-3 text-sm font-semibold">
           <Link href="/ranking" className="opacity-70 hover:opacity-100">Ranking</Link>
+          {isAdmin && (
+            <Link href="/admin" className="opacity-100 font-bold text-tile-correct">
+              ⚙ Painel
+            </Link>
+          )}
           <Link href="/auth" className="opacity-70 hover:opacity-100">Entrar</Link>
         </nav>
         <h1 className="text-3xl font-extrabold tracking-widest">TERMO</h1>
@@ -239,7 +297,14 @@ export default function Home() {
         </div>
       )}
 
-      <Board rows={rows} currentGuess={current} maxTries={MAX_TRIES} shakeRow={shakeRow} flipRow={flipRow} />
+      <Board
+        rows={rows}
+        currentLetters={slots}
+        cursor={cursor}
+        shakeRow={shakeRow}
+        flipRow={flipRow}
+        onTileClick={setCursor}
+      />
 
       {status !== 'IN_PROGRESS' && word && (
         <div className="mt-3 text-center">

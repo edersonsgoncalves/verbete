@@ -40,22 +40,23 @@ export function evaluateGuess(guess: string, answer: string): LetterState[] {
   return result;
 }
 
-/** Estado consolidado de cada letra do teclado (prioridade: correct > present > absent). */
+/** Estado consolidado de cada letra do teclado a partir das linhas já avaliadas. */
 export function keyboardStates(
   guesses: string[],
-  answer: string
+  evaluated: LetterState[][]
 ): Record<string, LetterState> {
   const priority: Record<LetterState, number> = { absent: 0, present: 1, correct: 2 };
   const map: Record<string, LetterState> = {};
-  for (const g of guesses) {
-    const states = evaluateGuess(g, answer);
+  guesses.forEach((g, idx) => {
+    const states = evaluated[idx];
+    if (!states) return;
     for (let i = 0; i < g.length; i++) {
       const cur = map[g[i]];
       if (!cur || priority[states[i]] > priority[cur]) {
         map[g[i]] = states[i];
       }
     }
-  }
+  });
   return map;
 }
 

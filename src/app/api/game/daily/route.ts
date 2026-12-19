@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getGuestId, guestCookieOptions } from '@/lib/guest';
 import { getOrCreateDaily } from '@/lib/gameService';
+import { evaluateGuess } from '@/lib/gameLogic';
 import { auth } from '@/lib/auth';
-
 
 /** GET /api/game/daily — estado do jogo do dia (cria se não existir). */
 export async function GET(req: NextRequest) {
@@ -17,9 +17,11 @@ export async function GET(req: NextRequest) {
     gameId: game.id,
     mode: game.mode,
     guesses: game.guesses,
+    // Feedback de cada linha calculado no servidor — a palavra em si
+    // NUNCA sai daqui antes de a partida terminar.
+    states: game.guesses.map((g) => evaluateGuess(g, game.word)),
     status: game.status,
     triesUsed: game.triesUsed,
-    // word só ao final — nunca vazar antes
     ...(game.status !== 'IN_PROGRESS' ? { word: game.word } : {}),
   });
 

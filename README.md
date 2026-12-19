@@ -13,7 +13,12 @@ Jogo diário de palavras estilo term.ooo, para rodar na sua VPS.
 - **Estatísticas** — jogos, % vitórias, sequência atual/máxima, distribuição 1–6.
 - **Compartilhar** — bloco de emojis 🟩🟨⬜ estilo Wordle, copiado para a área de transferência.
 - **Ranking** — top 100 por vitórias, % de acerto ou sequência.
-- **Admin** (`/admin`) — adicionar/remover palavras em lote, promover/banir usuários.
+- **Painel admin** — visível no cabeçalho quando o usuário logado é ADMIN:
+  - dashboard (jogos hoje/semana, taxa de vitória, usuários, convites pendentes);
+  - **convite por e-mail** — admin adiciona o e-mail, o usuário recebe o link para criar a senha (sem SMTP, o painel gera o link para copiar);
+  - **edição de usuário** — nome e e-mail;
+  - **reset de senha** — dispara e-mail para o dono da conta (o admin nunca vê a senha); link de uso único com validade de 1 h;
+  - banir/promover; gestão de palavras (adicionar/remover em lote).
 
 ## Stack
 
@@ -25,7 +30,7 @@ Next.js 16 (App Router, TypeScript) · PostgreSQL + Prisma · NextAuth v5 · Tai
 # 1. Banco (PostgreSQL em container — podman ou docker)
 podman volume create termo_pgdata
 podman run -d --name termo_postgres \
-  -e POSTGRES_USER=termo -e POSTGRES_PASSWORD=termo_dev_2026 -e POSTGRES_DB=termo \
+  -e POSTGRES_USER=termo -e POSTGRES_PASSWORD=SUA_SENHA_DEV -e POSTGRES_DB=termo \
   -p 127.0.0.1:5433:5432 -v termo_pgdata:/var/lib/postgresql/data \
   postgres:16-alpine
 
@@ -41,27 +46,63 @@ npm run dev                   # http://localhost:3000
 npx vitest run
 ```
 
-## Deploy na VPS
+## Deploy na VPS (via SSH)
 
-Pré-requisitos: Docker (ou Podman com alias `docker`), domínio `jogos.edersongoncalves.online` com DNS apontando para a VPS.
+Pré-requisitos: Docker (ou Podman com alias `docker`), domínio `jogos.edersongoncalves.online` com **DNS apontando para a VPS** (crie o subdomínio antes — o Caddy precisa do nome para emitir o HTTPS).
+
+### 1. Publicar no GitHub
+
+O `.env` está no `.gitignore` (só o `.env.example` é versionado) — pode publicar tranquilo.
 
 ```bash
-git clone <seu-repo> && cd termo
+cd termo
+git add -A && git commit -m "feat: admin, convites, painel"
+git remote add origin git@github.com:SEU_USER/termo.git
+git push -u origin main
+```
 
-# 1. Configurar
+### 2. Preparar a VPS (uma vez só)
+
+```bash
+ssh usuario@IP_DA_VPS
+
+# Docker (pule se já tiver)
+curl -fsSL https://get.docker.com | sh
+
+# Clonar
+git clone git@github.com:SEU_USER/termo.git
+cd termo
+
+# Configurar
 cp .env.example .env
-# edite .env: POSTGRES_PASSWORD, AUTH_SECRET (openssl rand -base64 32),
-#            WORD_SALT (openssl rand -hex 16)
+nano .env   # preencha:
+#   POSTGRES_PASSWORD  → senha forte p/ o banco
+#   AUTH_SECRET        → openssl rand -base64 32
+#   WORD_SALT          → openssl rand -hex 16
+#   SMTP_*             → opcional (sem SMTP o painel gera link p/ copiar)
+```
 
-# 2. Subir (app + postgres + caddy com HTTPS automático)
+### 3. Subir
+
+```bash
 docker compose up -d --build
 
-# 3. Criar sua conta em https://jogos.edersongoncalves.online/auth
-#    e promover a admin:
+# Criar sua conta em https://jogos.edersongoncalves.online/auth
+# e promover a admin:
 docker compose exec app node prisma/make-admin.mjs seu@email.com
 ```
 
-Atualizações: `git pull && docker compose up -d --build` (migrações aplicam sozinhas na subida do container).
+Acessos: `/` (jogo) · `/auth` · `/ranking` · painel aparece no cabeçalho ao logar como admin.
+
+### 4. Atualizações (deployes futuros)
+
+```bash
+ssh usuario@IP_DA_VPS
+cd termo
+git pull
+docker compose up -d --build
+# migrações de banco aplicam sozinhas na subida do container
+```
 
 ### Login com Google (opcional)
 

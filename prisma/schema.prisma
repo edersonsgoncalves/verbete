@@ -31,6 +31,8 @@ model User {
   image        String?
   role         Role      @default(PLAYER)
   banned       Boolean   @default(false)
+  invitedAt    DateTime? // convite pendente: conta criada, senha ainda não definida
+  pwdChangedAt DateTime? // invalida tokens de reset emitidos antes desta data
   createdAt    DateTime  @default(now())
 
   accounts Account[]
